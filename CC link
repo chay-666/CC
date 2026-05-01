@@ -1,1 +1,148 @@
 https://chatgpt.com/share/69df98e4-4e44-8321-899e-6637d856135f
+
+
+
+1. IPC QUEUE
+
+from multiprocessing import Process, Queue
+
+def worker(q):
+    while not q.empty():
+        print("Processing:", q.get())
+
+if __name__ == "__main__":
+    q = Queue()
+    for i in range(5):
+        q.put(i)
+    p = Process(target=worker, args=(q,))
+    p.start()
+    p.join()
+
+
+
+2.SOAP
+
+
+import javax.jws.WebService;
+
+@WebService(targetNamespace = "http://soapdemo/")
+public class HelloService {
+    public String sayHello(String name) {
+        return "Hello " + name + ", welcome to SOAP Web Service!";
+    }
+}
+
+
+import javax.xml.ws.Endpoint;
+
+public class HelloPublisher {
+    public static void main(String[] args) {
+        String url = "http://localhost:8080/hello";
+        Endpoint.publish(url, new HelloService());
+        System.out.println("SOAP Service running at: " + url + "?wsdl");
+    }
+}
+
+
+
+3.IPC PIPE
+
+
+from multiprocessing import Process, Pipe
+
+def child(conn):
+    msg = conn.recv()
+    print("Child received:", msg)
+    conn.send(msg.upper())
+
+if __name__ == "__main__":
+    parent_conn, child_conn = Pipe()
+    p = Process(target=child, args=(child_conn,))
+    p.start()
+    parent_conn.send("hello child")
+    print("Parent received:", parent_conn.recv())
+    p.join()
+
+
+
+4. REST API
+
+from flask import Flask, request, jsonify
+
+app = Flask(__name__)
+
+@app.route('/greet', methods=['GET'])
+def greet():
+    name = request.args.get('name', 'Student')
+    return jsonify({"message": "Hello " + name + ", welcome to REST API!"})
+
+if __name__ == "__main__":
+    app.run(debug=True)
+
+
+
+IPC RABBITMQ
+
+
+import pika
+
+c = pika.BlockingConnection(pika.ConnectionParameters('localhost'))
+ch = c.channel()
+ch.exchange_declare(exchange='logs', exchange_type='fanout')
+
+for m in ["Hello", "RabbitMQ", "Final"]:
+    ch.basic_publish(exchange='logs', routing_key='', body=m)
+
+c.close()
+
+
+
+import pika
+
+c = pika.BlockingConnection(pika.ConnectionParameters('localhost'))
+ch = c.channel()
+ch.exchange_declare(exchange='logs', exchange_type='fanout')
+q = ch.queue_declare('', exclusive=True)
+ch.queue_bind(exchange='logs', queue=q.method.queue)
+
+ch.basic_consume(
+    queue=q.method.queue,
+    on_message_callback=lambda ch, m, p, b: print(b.decode()),
+    auto_ack=True
+)
+ch.start_consuming()
+
+
+
+
+IPC ZEROMQ
+
+import zmq
+import time
+
+context = zmq.Context()
+socket = context.socket(zmq.PUB)
+socket.bind("tcp://127.0.0.1:5555")
+
+messages = ["Hello", "ZeroMQ Example", "Bye"]
+
+while True:
+    for msg in messages:
+        print("Sending:", msg)
+        socket.send_string(msg)
+        time.sleep(1)
+
+
+
+import zmq
+
+context = zmq.Context()
+socket = context.socket(zmq.SUB)
+socket.connect("tcp://127.0.0.1:5555")
+socket.setsockopt_string(zmq.SUBSCRIBE, "")
+
+print("Subscriber ready...")
+
+while True:
+    message = socket.recv_string()
+    print("Received:", message)
